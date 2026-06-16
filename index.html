@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stopwatch | Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #7f5af0;
+    --accent-2: #2cb67d;
+    --bg-dark: #0d0e1a;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --text-main: #fdfdfd;
+    --text-soft: #94a1b2;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 20% 20%, #1a1c33 0%, #0d0e1a 55%, #060710 100%);
+    color: var(--text-main);
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before, body::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.35;
+    z-index: 0;
+  }
+
+  body::before {
+    width: 320px;
+    height: 320px;
+    background: var(--accent);
+    top: -80px;
+    left: -80px;
+  }
+
+  body::after {
+    width: 280px;
+    height: 280px;
+    background: var(--accent-2);
+    bottom: -60px;
+    right: -60px;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 400px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    padding: 36px 40px 32px;
+    backdrop-filter: blur(18px);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+  }
+
+  .header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-soft);
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-soft);
+    transition: all 0.3s ease;
+    box-shadow: 0 0 0 0 rgba(124, 90, 240, 0.6);
+  }
+
+  .status-dot.running {
+    background: var(--accent-2);
+    box-shadow: 0 0 0 6px rgba(44, 182, 125, 0.15);
+    animation: pulse 1.6s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(44, 182, 125, 0.35); }
+    50% { box-shadow: 0 0 0 8px rgba(44, 182, 125, 0.1); }
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial-wrap svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: rotate(-90deg);
+  }
+
+  .dial-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.06);
+    stroke-width: 6;
+  }
+
+  .dial-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke 0.3s ease;
+  }
+
+  .dial-progress.running {
+    stroke: var(--accent-2);
+  }
+
+  .display {
+    position: relative;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 48px;
+    letter-spacing: 1px;
+    color: var(--text-main);
+    text-shadow: 0 0 24px rgba(127, 90, 240, 0.35);
+  }
+
+  .display .ms {
+    font-size: 24px;
+    color: var(--text-soft);
+    font-weight: 600;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  button {
+    border: none;
+    border-radius: 14px;
+    padding: 14px 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--panel-border);
+    transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+
+  button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+  }
+
+  button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  #startBtn {
+    background: linear-gradient(135deg, var(--accent), #5b3fc0);
+    box-shadow: 0 8px 24px rgba(127, 90, 240, 0.35);
+  }
+
+  #startBtn:hover:not(:disabled) {
+    box-shadow: 0 10px 28px rgba(127, 90, 240, 0.5);
+  }
+
+  #pauseBtn {
+    background: linear-gradient(135deg, #ffb454, #f08a24);
+    color: #1a0e00;
+    box-shadow: 0 8px 24px rgba(240, 138, 36, 0.3);
+  }
+
+  #resetBtn {
+    background: linear-gradient(135deg, #ff5470, #c8324a);
+    box-shadow: 0 8px 24px rgba(255, 84, 112, 0.25);
+  }
+
+  .lap-section {
+    border-top: 1px solid var(--panel-border);
+    padding-top: 18px;
+  }
+
+  .lap-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .lap-header span {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-soft);
+    font-weight: 600;
+  }
+
+  #lapBtn {
+    padding: 8px 18px;
+    font-size: 12px;
+    border-radius: 10px;
+    background: rgba(127, 90, 240, 0.12);
+    border: 1px solid rgba(127, 90, 240, 0.25);
+    color: #c2b3fc;
+  }
+
+  #lapBtn:hover:not(:disabled) {
+    background: rgba(127, 90, 240, 0.2);
+  }
+
+  .laps {
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lap-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .lap-item .lap-label {
+    color: var(--text-soft);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  .lap-item .lap-time {
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+
+  .lap-item.fastest .lap-time { color: #6ee7b7; }
+  .lap-item.slowest .lap-time { color: #fb7185; }
+
+  .laps::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .laps::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 13px;
+    padding: 16px 0;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>Stopwatch</h1>
+      <div class="status-dot" id="statusDot"></div>
+    </div>
+
+    <div class="dial-wrap">
+      <svg width="280" height="280" viewBox="0 0 280 280">
+        <circle class="dial-track" cx="140" cy="140" r="128"></circle>
+        <circle class="dial-progress" id="dialProgress" cx="140" cy="140" r="128"
+          stroke-dasharray="804.2" stroke-dashoffset="804.2"></circle>
+      </svg>
+      <div class="display" id="display">
+        00:00:00<span class="ms">.00</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="lap-section">
+      <div class="lap-header">
+        <span>Lap Times</span>
+        <button id="lapBtn" disabled>+ Add Lap</button>
+      </div>
+      <div class="laps" id="lapsContainer">
+        <div class="empty-state" id="emptyState">No laps recorded yet</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let startTime = 0;
+  let elapsedTime = 0;
+  let timerInterval = null;
+  let isRunning = false;
+  let lapCount = 0;
+  let lapTimes = [];
+  let lastLapTime = 0;
+
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const lapBtn = document.getElementById('lapBtn');
+  const lapsContainer = document.getElementById('lapsContainer');
+  const emptyState = document.getElementById('emptyState');
+  const statusDot = document.getElementById('statusDot');
+  const dialProgress = document.getElementById('dialProgress');
+
+  const CIRCUMFERENCE = 2 * Math.PI * 128;
+  const DIAL_CYCLE_MS = 60000;
+
+  function formatTime(time) {
+    const hours = Math.floor(time / 3600000);
+    const minutes = Math.floor((time % 3600000) / 60000);
+    const seconds = Math.floor((time % 60000) / 1000);
+    const milliseconds = Math.floor((time % 1000) / 10);
+    const pad = (num) => String(num).padStart(2, '0');
+
+    return {
+      main: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      ms: `.${pad(milliseconds)}`
+    };
+  }
+
+  function updateDial(time) {
+    const progress = (time % DIAL_CYCLE_MS) / DIAL_CYCLE_MS;
+    const offset = CIRCUMFERENCE - progress * CIRCUMFERENCE;
+    dialProgress.style.strokeDashoffset = offset;
+  }
+
+  function updateDisplay() {
+    const currentTime = isRunning ? Date.now() - startTime + elapsedTime : elapsedTime;
+    const { main, ms } = formatTime(currentTime);
+    display.innerHTML = `${main}<span class="ms">${ms}</span>`;
+    updateDial(currentTime);
+  }
+
+  function startTimer() {
+    if (isRunning) return;
+    isRunning = true;
+    startTime = Date.now();
+    timerInterval = setInterval(updateDisplay, 10);
+
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+    lapBtn.disabled = false;
+    resetBtn.disabled = false;
+
+    statusDot.classList.add('running');
+    dialProgress.classList.add('running');
+  }
+
+  function pauseTimer() {
+    if (!isRunning) return;
+    isRunning = false;
+    elapsedTime += Date.now() - startTime;
+    clearInterval(timerInterval);
+
+    startBtn.disabled = false;
+    startBtn.textContent = 'Resume';
+    pauseBtn.disabled = true;
+    lapBtn.disabled = true;
+
+    statusDot.classList.remove('running');
+    dialProgress.classList.remove('running');
+  }
+
+  function resetTimer() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    elapsedTime = 0;
+    startTime = 0;
+    lapCount = 0;
+    lapTimes = [];
+    lastLapTime = 0;
+
+    display.innerHTML = '00:00:00<span class="ms">.00</span>';
+    dialProgress.style.strokeDashoffset = CIRCUMFERENCE;
+    lapsContainer.innerHTML = '';
+    lapsContainer.appendChild(emptyState);
+    emptyState.style.display = 'block';
+
+    startBtn.disabled = false;
+    startBtn.textContent = 'Start';
+    pauseBtn.disabled = true;
+    lapBtn.disabled = true;
+
+    statusDot.classList.remove('running');
+    dialProgress.classList.remove('running');
+  }
+
+  function recordLap() {
+    if (!isRunning) return;
+    lapCount++;
+    const currentTime = Date.now() - startTime + elapsedTime;
+    const splitTime = currentTime - lastLapTime;
+    lastLapTime = currentTime;
+
+    lapTimes.push(splitTime);
+
+    if (emptyState.style.display !== 'none') {
+      emptyState.style.display = 'none';
+    }
+
+    renderLaps(currentTime, splitTime);
+  }
+
+  function renderLaps(totalTime, splitTime) {
+    const fastest = Math.min(...lapTimes);
+    const slowest = Math.max(...lapTimes);
+
+    const totalFmt = formatTime(totalTime);
+    const splitFmt = formatTime(splitTime);
+
+    const lapItem = document.createElement('div');
+    lapItem.className = 'lap-item';
+
+    if (lapTimes.length > 1) {
+      if (splitTime === fastest) lapItem.classList.add('fastest');
+      if (splitTime === slowest) lapItem.classList.add('slowest');
+    }
+
+    lapItem.innerHTML = `
+      <span class="lap-label">Lap ${lapCount} <span style="opacity:0.5">(+${splitFmt.main}${splitFmt.ms})</span></span>
+      <span class="lap-time">${totalFmt.main}${totalFmt.ms}</span>
+    `;
+
+    lapsContainer.prepend(lapItem);
+  }
+
+  startBtn.addEventListener('click', startTimer);
+  pauseBtn.addEventListener('click', pauseTimer);
+  resetBtn.addEventListener('click', resetTimer);
+  lapBtn.addEventListener('click', recordLap);
+</script>
+
+</body>
+</html>
